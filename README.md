@@ -6,7 +6,7 @@ For Minecraft Java 1.21.11 with Fabric Loader 0.17.3 or newer. The host and ever
 
 ## Install
 
-Download the `.jar` from the [latest release](https://github.com/saimafzal1500-droid/local-multiplayer/releases/latest) and put it in your `mods` folder. Fabric API and e4mc are already inside it.
+**[Download local-multiplayer-fabric-1.21.11-1.1.1.jar](https://github.com/saimafzal1500-droid/local-multiplayer/raw/main/download/local-multiplayer-fabric-1.21.11-1.1.1.jar)** and put it in your `mods` folder. Fabric API and e4mc are already inside it.
 
 ## Play
 
