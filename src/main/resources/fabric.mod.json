@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "localmultiplayer",
+  "version": "${version}",
+  "name": "Local Multiplayer",
+  "description": "Let friends into your singleplayer world with a Session ID that works once.",
+  "authors": ["Bro"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["localmultiplayer.LocalMultiplayer"]
+  },
+  "mixins": ["localmultiplayer.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "e4mc": ">=6.2.3"
+  }
+}

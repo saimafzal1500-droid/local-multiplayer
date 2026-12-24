@@ -1,0 +1,68 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "1.14.10"
+}
+
+version = project.mod_version
+group = 'localmultiplayer'
+base { archivesName = "local-multiplayer-fabric-${project.minecraft_version}" }
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+configurations { originalE4mc }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    // Fabric API and e4mc are bundled so that players only have to install one file.
+    modImplementation include("net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}")
+    modImplementation "maven.modrinth:e4mc:${project.e4mc_version}"
+    originalE4mc("maven.modrinth:e4mc:${project.e4mc_version}") { transitive = false }
+
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.12.2'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.12.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.12.2'
+}
+
+// e4mc's ServerLoginPacketListenerImplMixin crashes the game at startup next to Krypton. It only
+// matters for worlds that check accounts, and this mod always hosts without that check.
+def bundledE4mc = tasks.register('bundledE4mc', Zip) {
+    from { zipTree(configurations.originalE4mc.singleFile) }
+    archiveFileName = "e4mc-${project.e4mc_version}-localmultiplayer.jar"
+    destinationDirectory = layout.buildDirectory.dir('bundled')
+    preserveFileTimestamps = false
+    filesMatching('e4mc.mixins.json') {
+        filter { line -> line.contains('"ServerLoginPacketListenerImplMixin"') ? null : line }
+    }
+}
+remapJar { nestedJars.from(bundledE4mc) }
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+test { useJUnitPlatform() }
+
+// Runs the finished jar the way a launcher does. Two players can be tested on one computer:
+// ./gradlew testPlayerBro, then ./gradlew testPlayerAli in a second terminal.
+['Bro', 'Ali', 'Hamza'].each { name ->
+    tasks.register("testPlayer$name", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+        mods.from(tasks.remapJar)
+        runDir = layout.projectDirectory.dir("run/$name")
+        programArgs.addAll('--username', name)
+        jvmArgs.add('-Xmx1500M')
+    }
+}
